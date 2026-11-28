@@ -34,17 +34,39 @@ typedef struct
 	Uint8 glow;         /* the blurred copy added, this much of it (0-255) */
 } look;
 
-static const look looks[CRT_LEVELS] = {
-	{ 0 },
-	{ 0.015f, 0.35f, 0.12f, 0.10f, 60, 32 },     /* light */
-	{ 0.035f, 0.55f, 0.25f, 0.22f, 120, 56 },    /* full */
-};
+/* the looks a percentage is drawn between: nothing at 0%, the old LIGHT at 60%, the old FULL at 100% */
+static const look none = { 0.0f, 0.0f, 0.0f, 0.0f, 0, 0 };
+static const look lightest = { 0.015f, 0.35f, 0.12f, 0.10f, 60, 32 };    /* the old LIGHT, at 60% */
+static const look fullest = { 0.035f, 0.55f, 0.25f, 0.22f, 120, 56 };
 
-static int curve_level = CRT_CURVE_AS_LEVEL;    /* crt_set_curve's */
+static int clamp_percent(int percent)
+{
+	return percent < 0 ? 0 : percent > 100 ? 100 : percent;
+}
+
+static look look_at(int percent)
+{
+	/* Through the two looks the levels had: 60% is the old LIGHT, 100% FULL; up to 60% LIGHT scaled down. */
+	const int p = clamp_percent(percent);
+	const look *const from = p <= CRT_LIGHT ? &none : &lightest;
+	const look *const to = p <= CRT_LIGHT ? &lightest : &fullest;
+	const float part = p <= CRT_LIGHT ? (float)p / CRT_LIGHT : (float)(p - CRT_LIGHT) / (CRT_FULL - CRT_LIGHT);
+	look l;
+
+	l.curve = from->curve + (to->curve - from->curve) * part;
+	l.lines = from->lines + (to->lines - from->lines) * part;
+	l.stripes = from->stripes + (to->stripes - from->stripes) * part;
+	l.corners = from->corners + (to->corners - from->corners) * part;
+	l.boost = (Uint8)((float)from->boost + (float)(to->boost - from->boost) * part + 0.5f);
+	l.glow = (Uint8)((float)from->glow + (float)(to->glow - from->glow) * part + 0.5f);
+	return l;
+}
+
+static int curve_percent = CRT_CURVE_AS_LEVEL;    /* crt_set_curve's */
 
 void crt_set_curve(int curve)
 {
-	curve_level = curve >= CRT_OFF && curve < CRT_LEVELS ? curve : CRT_CURVE_AS_LEVEL;
+	curve_percent = curve < 0 ? CRT_CURVE_AS_LEVEL : clamp_percent(curve);
 }
 
 static SDL_Texture *target, *pattern, *glow, *stripes, *bright;
@@ -235,9 +257,9 @@ static void curved(float sx, float sy, float curve, float *qx, float *qy)
 bool crt_draw(SDL_Renderer *renderer, SDL_Texture *picture, const uint32_t *pixels, SDL_FRect unturned, int turn,
 	int level)
 {
-	const look *const l = &looks[level > CRT_OFF && level < CRT_LEVELS ? level : CRT_LIGHT];
+	const look strength = look_at(level > CRT_OFF ? level : CRT_LIGHT), *const l = &strength;
 	/* (the curve: the level's, or crt_set_curve's own; CRT_OFF flat) */
-	const float curve = curve_level == CRT_CURVE_AS_LEVEL ? l->curve : looks[curve_level].curve;
+	const float curve = curve_percent == CRT_CURVE_AS_LEVEL ? l->curve : look_at(curve_percent).curve;
 	const bool turned = turn == 90 || turn == 270;
 	/* the picture as it shows on the screen, turned or not */
 	const float shown_w = turned ? unturned.h : unturned.w, shown_h = turned ? unturned.w : unturned.h;

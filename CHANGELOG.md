@@ -5,6 +5,10 @@ of it as its `runtime/` submodule.
 
 ## 2026-11-28
 
+### Changed
+- The CRT look by percentage (port/crt.h): crt_draw's level and crt_set_curve take 0 to 100 (CRT_OFF 0,
+  CRT_LIGHT 60 and CRT_FULL 100, the same looks as before); the looks in between drawn from nothing to LIGHT and LIGHT to FULL.
+
 ### Added
 - `video_set_dim` (cave/video.h): the background layers dimmed by a percentage, the sprites and a game's text
   layer as they are, for the picture only (DoDonPachi Recomp issue #4: the bullets easier to see on a bright stage).
