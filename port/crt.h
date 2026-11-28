@@ -28,6 +28,12 @@ enum { CRT_OFF, CRT_LIGHT, CRT_FULL, CRT_LEVELS };
 bool crt_draw(SDL_Renderer *renderer, SDL_Texture *picture, const uint32_t *pixels, SDL_FRect unturned, int turn,
 	int level);
 
+/* The tube's curve apart from the rest of the look (DonPachi Recomp issue #6: a level's lines, stripes and glow on a
+   flat screen): CRT_CURVE_AS_LEVEL (the default: the curve of crt_draw's level), CRT_OFF (flat), CRT_LIGHT or
+   CRT_FULL (that level's curve) */
+#define CRT_CURVE_AS_LEVEL (-1)
+void crt_set_curve(int curve);
+
 /* Lets go of its textures (the renderer going, or its targets lost): they are made again as they are needed */
 void crt_reset(void);
 

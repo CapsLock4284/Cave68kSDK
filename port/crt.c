@@ -40,6 +40,13 @@ static const look looks[CRT_LEVELS] = {
 	{ 0.035f, 0.55f, 0.25f, 0.22f, 120, 56 },    /* full */
 };
 
+static int curve_level = CRT_CURVE_AS_LEVEL;    /* crt_set_curve's */
+
+void crt_set_curve(int curve)
+{
+	curve_level = curve >= CRT_OFF && curve < CRT_LEVELS ? curve : CRT_CURVE_AS_LEVEL;
+}
+
 static SDL_Texture *target, *pattern, *glow, *stripes, *bright;
 static int target_w, target_h, target_turn, pattern_level;
 static int stripes_w, stripes_h, stripes_turn, stripes_level;
@@ -229,6 +236,8 @@ bool crt_draw(SDL_Renderer *renderer, SDL_Texture *picture, const uint32_t *pixe
 	int level)
 {
 	const look *const l = &looks[level > CRT_OFF && level < CRT_LEVELS ? level : CRT_LIGHT];
+	/* (the curve: the level's, or crt_set_curve's own; CRT_OFF flat) */
+	const float curve = curve_level == CRT_CURVE_AS_LEVEL ? l->curve : looks[curve_level].curve;
 	const bool turned = turn == 90 || turn == 270;
 	/* the picture as it shows on the screen, turned or not */
 	const float shown_w = turned ? unturned.h : unturned.w, shown_h = turned ? unturned.w : unturned.h;
@@ -300,7 +309,7 @@ bool crt_draw(SDL_Renderer *renderer, SDL_Texture *picture, const uint32_t *pixe
 			const float u = (float)i / MESH_X, t = (float)j / MESH_Y;
 			float qx, qy;
 
-			curved(u * 2.0f - 1.0f, t * 2.0f - 1.0f, l->curve * 4.0f, &qx, &qy);
+			curved(u * 2.0f - 1.0f, t * 2.0f - 1.0f, curve * 4.0f, &qx, &qy);
 			v->position.x = cx + qx * shown_w / 2.0f;
 			v->position.y = cy + qy * shown_h / 2.0f;
 			v->color.r = v->color.g = v->color.b = v->color.a = 255;

@@ -3,6 +3,13 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-11-28
+
+### Added
+- `crt_set_curve` (port/crt.h): the CRT look's curve apart from its level (DonPachi Recomp issue #6: a level's
+  lines, stripes and glow on a flat screen): CRT_CURVE_AS_LEVEL (the default, as before), CRT_OFF, CRT_LIGHT,
+  CRT_FULL.
+
 ## 2026-11-27
 
 ### Added
