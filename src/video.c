@@ -133,6 +133,24 @@ static void fetch_line(int layer, int line_x, unsigned map_y, layer_line *out)
 /* tilemap_draw for every layer, as MAME draws them: the tiles of priority 0 to 3, each the layers of priority 0 to 3,
    each layer by its number, each over what came before. Done in one pass: a pixel shows the last of those orders
    that has a pen there, the one with the greatest (tile priority, layer priority, layer) */
+/* video_set_dim's: 256 the whole brightness, and the layers it is for */
+static unsigned dim_scale = 256u, dim_layers;
+
+void video_set_dim(int percent, unsigned layers)
+{
+	percent = percent < 0 ? 0 : percent > 90 ? 90 : percent;
+	dim_scale = (unsigned)(100 - percent) * 256u / 100u;
+	dim_layers = percent ? layers : 0u;
+}
+
+/* a layer's colour, dimmed when video_set_dim asks */
+static uint32_t dimmed(uint32_t rgb, int layer)
+{
+	if (!(dim_layers >> layer & 1u))
+		return rgb;
+	return ((rgb & 0xFF00FFu) * dim_scale >> 8 & 0xFF00FFu) | ((rgb & 0x00FF00u) * dim_scale >> 8 & 0x00FF00u);
+}
+
 static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 {
 	static layer_line lines[4];
@@ -192,8 +210,8 @@ static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 					const unsigned palette = lines[layer].palette[x], pen = lines[layer].pen[x];
 
 					out[x] = pen ? (uint32_t)(1 + lines[layer].tile_priority[x] * 16 + layer_priority[layer] * 4
-						+ layer) << 24 | colour(VIDEO->layer_colour_base
-						+ (VIDEO->eight_bits >> layer & 1u ? palette * 256u : palette * colour_step()) + pen) : 0u;
+						+ layer) << 24 | dimmed(colour(VIDEO->layer_colour_base
+						+ (VIDEO->eight_bits >> layer & 1u ? palette * 256u : palette * colour_step()) + pen), layer) : 0u;
 				}
 			}
 			continue;
@@ -217,8 +235,8 @@ static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 			{
 				const unsigned palette = lines[best].palette[x], pen = lines[best].pen[x];
 
-				frame[y * VIDEO_WIDTH + x] = colour(VIDEO->layer_colour_base
-					+ (VIDEO->eight_bits >> best & 1u ? palette * 256u : palette * colour_step()) + pen);
+				frame[y * VIDEO_WIDTH + x] = dimmed(colour(VIDEO->layer_colour_base
+					+ (VIDEO->eight_bits >> best & 1u ? palette * 256u : palette * colour_step()) + pen), best);
 				priority[y][x] = (uint8_t)(lines[best].tile_priority[x] + 1u);
 			}
 		}
@@ -445,7 +463,7 @@ static void draw_sprites(uint32_t *frame)
 
 void video_draw(uint32_t *frame)
 {
-	const uint32_t background = colour(VIDEO->background_pen);
+	const uint32_t background = dimmed(colour(VIDEO->background_pen), 0);    /* (dimmed with layer 0) */
 
 	take_sizes();
 	for (int index = 0; index < VIDEO_WIDTH * VIDEO_HEIGHT; index++)
@@ -461,7 +479,7 @@ int video_draw_planes(uint32_t *planes[VIDEO_PLANES], uint32_t *background)
 	uint32_t *const sprites = planes[layers];
 
 	take_sizes();
-	*background = colour(VIDEO->background_pen);
+	*background = dimmed(colour(VIDEO->background_pen), 0);
 	draw_layers(NULL, planes);
 	for (int y = 0; y < VIDEO_HEIGHT; y++)
 		for (int x = 0; x < VIDEO_WIDTH; x++)

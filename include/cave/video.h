@@ -30,6 +30,12 @@ void video_latch_sprites(void);
 /* The frame, from the board's memories: 0x00RRGGBB pixels, VIDEO_WIDTH x VIDEO_HEIGHT */
 void video_draw(uint32_t *frame);
 
+/* The background layers dimmed (DoDonPachi Recomp issue #4: the bullets easier to see on a bright stage): the
+   layers in 'layers' (bit n: layer n) and the background colour drawn at (100 - percent)% of their brightness, the
+   sprites and the other layers as they are; 0 (the default) none. For the picture only: the game is the same. A
+   game's text or frame layer is left out of 'layers' (DonPachi's and DoDonPachi's layer 2) */
+void video_set_dim(int percent, unsigned layers);
+
 /* The frame turned as the cabinet shows it: VIDEO_HEIGHT wide, VIDEO_WIDTH high */
 void video_rotated(const uint32_t *frame, uint32_t *picture);
 
