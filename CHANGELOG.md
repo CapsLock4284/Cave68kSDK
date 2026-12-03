@@ -14,6 +14,11 @@ of it as its `runtime/` submodule.
   `port/music_extract.c`, a disc's audio tracks copied into a folder as FLAC files on a thread; `cd_audio.c` takes a
   folder's own tracks before a disc in it.
 
+### Fixed
+- `hq_music.c`: a song looped from the very start of its track (DoDonPachi's stages 2 and 3, on both discs) crashed
+  the program at its first loop: the crossfade read the music before the track's start, a negative index wrapped.
+  The crossfade is now no longer than the music before the loop's start, and a sample before the track is silence.
+
 ## 2026-11-28
 
 ### Changed

@@ -1,7 +1,7 @@
 /**
  *    Name:        hq_music.c
  *    Description: the home versions' music in place of the arcade's (hq_music.h)
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     02-12-2026
  *
  *    license:BSD-3-Clause
@@ -229,14 +229,16 @@ bool hq_music_reading(void)
 /* the track's sample at 'position' (between two: in a straight line), left and right */
 static void sample_at(const kept_track *k, double position, float *left, float *right)
 {
-	const uint32_t at = (uint32_t)position;
-	const float part = (float)(position - at);
+	uint32_t at;
+	float part;
 
-	if (at + 1u >= k->frames)
+	if (!(position >= 0.0) || position + 1.0 >= k->frames)    /* (before the track: none, not a wrapped index) */
 	{
 		*left = *right = 0.0f;
 		return;
 	}
+	at = (uint32_t)position;
+	part = (float)(position - at);
 	*left = k->pcm[at * 2u] + part * (k->pcm[at * 2u + 2u] - k->pcm[at * 2u]);
 	*right = k->pcm[at * 2u + 1u] + part * (k->pcm[at * 2u + 3u] - k->pcm[at * 2u + 1u]);
 }
@@ -247,12 +249,14 @@ static void next_frame(voice *v, float *left, float *right)
 	const hq_song *const song = v->song;
 	const bool loops = song->loop_end > song->loop_start && song->loop_end > 0.0f;
 	const double end = song->loop_end * CD_AUDIO_RATE, length = (song->loop_end - song->loop_start) * CD_AUDIO_RATE;
+	/* (no longer than the music before the loop's start: a loop from the track's beginning is joined as it is) */
+	const double crossfade = fmin(CROSSFADE, song->loop_start * CD_AUDIO_RATE);
 
 	sample_at(v->kept, v->position, left, right);
-	if (loops && v->position >= end - CROSSFADE)
+	if (loops && crossfade >= 1.0 && v->position >= end - crossfade)
 	{
 		/* the loop's end fades into its start again (the same music, played again on the CD) */
-		const float into = (float)((v->position - (end - CROSSFADE)) / CROSSFADE);
+		const float into = (float)((v->position - (end - crossfade)) / crossfade);
 		float l2, r2;
 
 		sample_at(v->kept, v->position - length, &l2, &r2);
