@@ -1,7 +1,7 @@
 /**
  *    Name:        hq_music.c
  *    Description: the home versions' music in place of the arcade's (hq_music.h)
- *    Version:     0.1.1
+ *    Version:     0.2.0
  *    Created:     02-12-2026
  *
  *    license:BSD-3-Clause
@@ -224,6 +224,20 @@ bool hq_music_covers(void)
 bool hq_music_reading(void)
 {
 	return now.song && !hq_music_covers();
+}
+
+bool hq_music_ended(void)
+{
+	if (!hq_music_covers())
+		return false;
+	return !(now.song->loop_end > now.song->loop_start && now.song->loop_end > 0.0f)
+		&& now.position + 1.0 >= now.kept->frames;
+}
+
+void hq_music_prefetch(int track)
+{
+	if (disc && track > 0 && cd_audio_track_length(disc, track))
+		request(track);
 }
 
 /* the track's sample at 'position' (between two: in a straight line), left and right */

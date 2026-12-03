@@ -44,6 +44,13 @@ bool hq_music_covers(void);
 /* A song has been started whose track is still being read (the test tools wait for it) */
 bool hq_music_reading(void);
 
+/* The song playing doesn't loop and has got to its track's end (a game's next track can follow it) */
+bool hq_music_ended(void);
+
+/* A track read now, before it is wanted (one to follow the song playing: no moment of the arcade's music while it
+   is read); nothing if the disc hasn't it */
+void hq_music_prefetch(int track);
+
 /* 'frames' of the port's output (48 kHz, left and right interleaved) with the track added at 'level' (0-1) */
 void hq_music_mix(int16_t *stereo, unsigned frames, float level);
 

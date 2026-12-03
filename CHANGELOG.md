@@ -13,6 +13,9 @@ of it as its `runtime/` submodule.
 - `port/flac_write.c`, a FLAC encoder of the project's own (CD audio, lossless, about 60%), and
   `port/music_extract.c`, a disc's audio tracks copied into a folder as FLAC files on a thread; `cd_audio.c` takes a
   folder's own tracks before a disc in it.
+- `hq_music_ended` and `hq_music_prefetch` (port/hq_music.h): a song that doesn't loop told when it has ended, and a
+  track read before it is wanted, so a game can play one track after another (DoDonPachi's ending, then the
+  Saturn's credits) with no moment of the arcade's music between them.
 
 ### Fixed
 - `hq_music.c`: a song looped from the very start of its track (DoDonPachi's stages 2 and 3, on both discs) crashed
