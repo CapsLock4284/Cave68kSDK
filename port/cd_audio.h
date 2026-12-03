@@ -24,8 +24,8 @@
 
 typedef struct cd_audio cd_audio;
 
-/* The disc at 'path': a .cue, a .chd, a .zip, or a folder holding one of them (the first found: .chd, .cue, .zip)
-   or the tracks' own files. NULL, and why in 'why', if there is none or it can't be read */
+/* The disc at 'path': a .cue, a .chd, a .zip, or a folder holding the tracks' own files (first) or one of those
+   (the first found: .chd, .cue, .zip). NULL, and why in 'why', if there is none or it can't be read */
 cd_audio *cd_audio_open(const char *path, char *why, size_t why_size);
 void cd_audio_close(cd_audio *cd);
 

@@ -673,24 +673,25 @@ cd_audio *cd_audio_open(const char *path, char *why, size_t why_size)
 	}
 	if (!ok)
 	{
-		/* a folder: its disc (.chd, then .cue, then .zip), or else its tracks' own files */
+		/* a folder: its tracks' own files first (as music_extract writes them: the disc copied, its files may be
+		   kept too), or else its disc (.chd, then .cue, then .zip) */
 		disc_files found;
 
 		memset(&found, 0, sizeof(found));
-		list_folder(path, cd, find_disc, &found);
-		for (int kind = 0; kind < 3 && !ok; kind++)
-			if (found.path[kind][0])
-			{
-				memset(cd->track, 0, sizeof(cd->track));
-				ok = open_path(cd, found.path[kind], why, why_size);
-			}
+		memset(cd->track, 0, sizeof(cd->track));
+		cd->kind = KIND_FILES;
+		list_folder(path, cd, add_track_file, NULL);
+		for (int number = 1; number <= CD_AUDIO_TRACKS && !ok; number++)
+			ok = cd->track[number].length != 0;
 		if (!ok)
 		{
-			memset(cd->track, 0, sizeof(cd->track));
-			cd->kind = KIND_FILES;
-			list_folder(path, cd, add_track_file, NULL);
-			for (int number = 1; number <= CD_AUDIO_TRACKS && !ok; number++)
-				ok = cd->track[number].length != 0;
+			list_folder(path, cd, find_disc, &found);
+			for (int kind = 0; kind < 3 && !ok; kind++)
+				if (found.path[kind][0])
+				{
+					memset(cd->track, 0, sizeof(cd->track));
+					ok = open_path(cd, found.path[kind], why, why_size);
+				}
 			if (!ok && !found.path[0][0] && !found.path[1][0] && !found.path[2][0])
 				set_why(why, why_size, "no .chd, .cue or .zip, nor WAV or FLAC files named by their track", path);
 		}

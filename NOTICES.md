@@ -28,6 +28,7 @@ sound code follow these files (each source file names the parts it follows and t
 - `port/gadget_font.h`: the outlines of [Chakra Petch](https://github.com/cadsondemak/Chakra-Petch), Copyright 2018
   The Chakra Petch Project Authors, under the SIL Open Font License 1.1 (`port/fonts/OFL-ChakraPetch.txt`). A game
   that uses it carries that licence with its program.
+- `port/flac_write.c`: this project's own FLAC encoder, after the format's specification (xiph.org; RFC 9639).
 - `port/third_party/libchdr/`: [libchdr](https://github.com/rtissera/libchdr) as it is (`VERSION.txt` says which),
   BSD-3-Clause, Copyright Romain Tisserand (its `LICENSE.txt`), with its own LZMA SDK (public domain), miniz
   (Unlicense), Zstandard (BSD, Copyright Meta Platforms, Inc. and affiliates: `deps/zstd-1.6.0/LICENSE`) and

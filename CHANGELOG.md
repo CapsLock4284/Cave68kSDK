@@ -10,6 +10,9 @@ of it as its `runtime/` submodule.
   disc (a .chd, a .cue with its .bin files, a .zip of WAV tracks, or WAV/FLAC files), and `port/hq_music.c`, a song's
   track played in place of the arcade's music from where its song begins, looped with a short crossfade, read on a
   thread, mixed in stereo at 48 kHz. libchdr (BSD-3-Clause) in `port/third_party/libchdr` for the .chd and FLAC.
+- `port/flac_write.c`, a FLAC encoder of the project's own (CD audio, lossless, about 60%), and
+  `port/music_extract.c`, a disc's audio tracks copied into a folder as FLAC files on a thread; `cd_audio.c` takes a
+  folder's own tracks before a disc in it.
 
 ## 2026-11-28
 
