@@ -3,6 +3,14 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-02
+
+### Added
+- The home versions' music (DonPachi Recomp issue #8): `port/cd_audio.c`, a CD's audio tracks from the player's own
+  disc (a .chd, a .cue with its .bin files, a .zip of WAV tracks, or WAV/FLAC files), and `port/hq_music.c`, a song's
+  track played in place of the arcade's music from where its song begins, looped with a short crossfade, read on a
+  thread, mixed in stereo at 48 kHz. libchdr (BSD-3-Clause) in `port/third_party/libchdr` for the .chd and FLAC.
+
 ## 2026-11-28
 
 ### Changed

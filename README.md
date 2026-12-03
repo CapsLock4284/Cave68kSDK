@@ -67,13 +67,19 @@ include path and its names given to `paths.c`:
 | `port/scaler.c` | the pixel-art scalers: Scale2x, Scale3x, xBR 2x/3x/4x, MMPX |
 | `port/layer_filter.c` | a scaler run on each layer and the sprites apart, then put together again (`video_draw_planes`) |
 | `port/crt.c` | the CRT look: scanlines, the mask, the glow, the curve |
+| `port/cd_audio.c` | a CD's audio tracks from the player's own copy of a disc: a `.chd` (libchdr, `port/third_party/libchdr`), a `.cue` with its `.bin` files, a `.zip` of the tracks as WAV files, or a folder of WAV or FLAC files |
+| `port/hq_music.c` | the home versions' music in place of the arcade's: a song's CD track played from where the arcade's song begins and looped where it loops (a short crossfade), read on a thread, mixed into the port's output in stereo; the game's port says which song is which track and when the game starts one |
 | `port/gadget_canvas.c`, `port/gadget_font.h` | drawing for the gadget side panels: boxes, gradients and smooth text at any size, in Chakra Petch (`port/fonts/OFL-ChakraPetch.txt`; `tools/make_gadget_font.py` writes the font's header) |
 
 ```cmake
 set(CAVE_PORT_KIT runtime/port/paths.c runtime/port/updater.c runtime/port/crt.c runtime/port/scaler.c
-	runtime/port/layer_filter.c runtime/port/file_save.c runtime/port/gadget_canvas.c)
+	runtime/port/layer_filter.c runtime/port/file_save.c runtime/port/gadget_canvas.c runtime/port/cd_audio.c
+	runtime/port/hq_music.c)
+set(CHDR_WANT_TESTS OFF CACHE BOOL "" FORCE)    # (libchdr, for cd_audio.c's .chd and FLAC files)
+add_subdirectory(runtime/port/third_party/libchdr EXCLUDE_FROM_ALL)
 add_executable(mygame WIN32 ports/sdl2/main.c ... ${CAVE_PORT_KIT})
 target_include_directories(mygame PRIVATE runtime/port)
+target_link_libraries(mygame PRIVATE chdr-static)
 target_compile_definitions(mygame PRIVATE CAVE_PORT_FOLDER="MyGame" CAVE_PORT_STEM="mygame")
 ```
 

@@ -28,6 +28,11 @@ sound code follow these files (each source file names the parts it follows and t
 - `port/gadget_font.h`: the outlines of [Chakra Petch](https://github.com/cadsondemak/Chakra-Petch), Copyright 2018
   The Chakra Petch Project Authors, under the SIL Open Font License 1.1 (`port/fonts/OFL-ChakraPetch.txt`). A game
   that uses it carries that licence with its program.
+- `port/third_party/libchdr/`: [libchdr](https://github.com/rtissera/libchdr) as it is (`VERSION.txt` says which),
+  BSD-3-Clause, Copyright Romain Tisserand (its `LICENSE.txt`), with its own LZMA SDK (public domain), miniz
+  (Unlicense), Zstandard (BSD, Copyright Meta Platforms, Inc. and affiliates: `deps/zstd-1.6.0/LICENSE`) and
+  dr_flac (David Reid, public domain or MIT-0). `port/cd_audio.c` reads the player's .chd and FLAC files with it; a
+  game that uses it carries libchdr's and Zstandard's licences with its program.
 - The port kit uses [SDL2](https://www.libsdl.org/) (zlib licence), which a game supplies.
 
 ## tmntarcade-decomp

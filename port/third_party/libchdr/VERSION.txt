@@ -1,0 +1,2 @@
+libchdr 72db197 (2026-11-28) (https://github.com/rtissera/libchdr), its CMakeLists.txt, LICENSE.txt, cmake/, deps/, include/ and src/
+as they are; deps/zstd-1.6.0/LICENSE added (zstd's own, from https://github.com/facebook/zstd).
