@@ -118,11 +118,13 @@ static uintptr_t stack_bottom;     /* (next_frame's, at the frame just handed ov
 static const program_state *state_pending;
 static bool pending_freed;          /* program_state_free had the pending state: freed once it is put back (or dropped) */
 
+static void release(program_state *state);
+
 /* the pending state let go of (another loaded, or none: a reset, a program switched): freed if its owner had freed it */
 static void drop_pending(void)
 {
 	if (state_pending && pending_freed)
-		free((void *)state_pending);
+		release((program_state *)state_pending);
 	state_pending = NULL;
 	pending_freed = false;
 }
@@ -141,8 +143,29 @@ struct program_state
 	jmp_buf registers;
 	uintptr_t bottom, top;
 	size_t stack_size;
+	size_t capacity;               /* the stack its memory has room for (a spare one reused: release) */
 	unsigned char stack[];         /* the game task's stack, bottom to top */
 };
+
+/* A state freed is kept for the next save rather than given back (the largest one, if two are): the port's
+   look-ahead picture saves and frees one every frame (about 300 KB: the board and the game task's stack), and that
+   step stalled now and then on Windows, up to a third of a second (the owner's FPS logs, ESP Ra.De. and DoDonPachi,
+   04-12-2026): the allocation, and the fresh memory's first touch, are the likely cause. One kept: the memory of
+   one state more, never more than that */
+static program_state *spare;
+
+static void release(program_state *state)
+{
+	if (!state)
+		return;
+	if (spare && spare->capacity >= state->capacity)
+	{
+		free(state);
+		return;
+	}
+	free(spare);
+	spare = state;
+}
 
 /* ---- stopping, with where ---- */
 
@@ -593,7 +616,7 @@ static NOINLINE void restore_state(void)
 	{
 		/* (its owner freed it before it was put back: now it has been, all of it copied out) */
 		pending_freed = false;
-		free((void *)state);
+		release((program_state *)state);
 	}
 #if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
 	/* (straight back to the registers, as the frames there are the state's, not those the C unwinds from here) */
@@ -682,7 +705,16 @@ program_state *program_state_save(void)
 	const size_t size = pending ? pending->stack_size : stack_top > stack_bottom ? (size_t)(stack_top - stack_bottom) : 0;
 	program_state *state;
 
-	if (!size || !(state = malloc(sizeof(*state) + size)))
+	if (!size)
+		return NULL;
+	if (spare && spare->capacity >= size)
+	{
+		state = spare;    /* (a freed one's memory: no allocation) */
+		spare = NULL;
+	}
+	else if ((state = malloc(sizeof(*state) + size)) != NULL)
+		state->capacity = size;
+	else
 		return NULL;
 	state->board = cave_board;
 	state->status = status;
@@ -753,7 +785,7 @@ void program_state_free(program_state *state)
 		pending_freed = true;
 		return;
 	}
-	free(state);
+	release(state);
 }
 
 bool program_change_pending(void)

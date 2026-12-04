@@ -5,6 +5,12 @@ of it as its `runtime/` submodule.
 
 ## 2026-12-04
 
+### Fixed
+- `game_program.c`: a save state freed is kept for the next one's memory (one at most) instead of given back and
+  asked for again: the port's look-ahead picture saves and frees one every frame, and that step stalled now and then
+  on Windows, up to a third of a second (the owner's FPS logs, ESP Ra.De. and DoDonPachi). The game is the same at
+  every frame with it (ESP Ra.De., 20,000 frames with the look-ahead and save states, AddressSanitizer clean).
+
 ### Added
 - `boards/esprade.c`: ESP Ra.De.'s credits (the word at $101226, two a game when bit 0 of $101299 is set), so
   `free_play.c` works for it: Start with no credit drops a coin in, then presses Start.
