@@ -3,6 +3,18 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-03
+
+### Fixed
+- `video.c`: a sprite reaching past the screen's left edge took its row's address from left of the row (the pixels
+  written were all on the screen, but the address itself is undefined in C: UBSan found it, DoDonPachi Recomp's
+  tests/soak.sh). Each pixel's place now counted from the row's start.
+
+### Added
+- `tasks.c`: built with AddressSanitizer, each switch of the tasks' stacks (ucontext's) is told to it
+  (`__sanitizer_start_switch_fiber`), so it knows which stack is in use; without it, it reported overflows that
+  weren't. Nothing changes in a build without it.
+
 ## 2026-12-02
 
 ### Added

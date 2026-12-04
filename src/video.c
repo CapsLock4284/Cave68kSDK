@@ -277,14 +277,14 @@ static void draw_sprite(uint32_t code, uint16_t colpri, int x, int y, int flipx,
 	{
 		const int src_y = flipy ? height - 1 - row : row;
 		const uint32_t line = (code << 8) + (uint32_t)(src_y * width);
-		uint16_t *const out = &sprite_layer[y + row][x];
+		uint16_t *const out = sprite_layer[y + row];    /* (the row's start: x may be left of it) */
 
 		for (int column = column0; column < column1; column++)
 		{
 			const unsigned pen = sprite_pen(line + (uint32_t)(flipx ? width - 1 - column : column));
 
 			if (pen)
-				out[column] = (uint16_t)(pen | colpri);
+				out[x + column] = (uint16_t)(pen | colpri);
 		}
 	}
 }

@@ -4,7 +4,7 @@
  *                 task's stack on the Switch and Android (aarch64) and on 32-bit ARM, ucontext elsewhere
  *    Version:     0.1.0
  *    Created:     29-10-2026
- *    Modified:    07-11-2026
+ *    Modified:    03-12-2026 (AddressSanitizer told of each switch of stacks: ucontext's)
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -218,15 +218,48 @@ void host_task_switch(host_task *to)
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 #endif
 
+/* Built with AddressSanitizer (the test tools': tests/soak.sh): each switch of stacks told to it, so it knows which
+   stack is in use (else it reports what it sees on the other as overflows) */
+#if defined(__SANITIZE_ADDRESS__)
+#define TASKS_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define TASKS_ASAN 1
+#endif
+#endif
+#ifdef TASKS_ASAN
+#include <sanitizer/common_interface_defs.h>
+#endif
+
 struct host_task
 {
 	ucontext_t context;
 	void *stack;
 	void (*start)(void);
+	const void *stack_bottom;   /* (AddressSanitizer's: the stack's, the main task's as first left) */
+	size_t stack_size;
 };
 
 static host_task main_task;
 static host_task *current;
+
+#ifdef TASKS_ASAN
+static host_task *left;            /* the task the last switch left */
+
+/* on a task's stack again: the switch finished, the stack left known */
+static void switch_finished(void *fake_stack)
+{
+	const void *bottom;
+	size_t size;
+
+	__sanitizer_finish_switch_fiber(fake_stack, &bottom, &size);
+	if (left && !left->stack_bottom)
+	{
+		left->stack_bottom = bottom;
+		left->stack_size = size;
+	}
+}
+#endif
 
 host_task *host_task_main(void)
 {
@@ -237,6 +270,9 @@ host_task *host_task_main(void)
 
 static void run_task(void)
 {
+#ifdef TASKS_ASAN
+	switch_finished(NULL);
+#endif
 	current->start();
 	fprintf(stderr, "A task came to its end\n");
 	exit(3);
@@ -257,6 +293,8 @@ host_task *host_task_create(void (*start)(void))
 	task->context.uc_stack.ss_sp = task->stack;
 	task->context.uc_stack.ss_size = TASK_STACK_SIZE;
 	task->context.uc_link = NULL;
+	task->stack_bottom = task->stack;
+	task->stack_size = TASK_STACK_SIZE;
 	makecontext(&task->context, run_task, 0);
 	return task;
 }
@@ -268,7 +306,18 @@ void host_task_switch(host_task *to)
 	if (to == from)
 		return;
 	current = to;
+#ifdef TASKS_ASAN
+	{
+		void *fake_stack = NULL;
+
+		left = from;
+		__sanitizer_start_switch_fiber(&fake_stack, to->stack_bottom, to->stack_size);
+		swapcontext(&from->context, &to->context);
+		switch_finished(fake_stack);
+	}
+#else
 	swapcontext(&from->context, &to->context);
+#endif
 }
 
 #endif
