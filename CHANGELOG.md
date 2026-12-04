@@ -14,6 +14,8 @@ of it as its `runtime/` submodule.
 - `tasks.c`: built with AddressSanitizer, each switch of the tasks' stacks (ucontext's) is told to it
   (`__sanitizer_start_switch_fiber`), so it knows which stack is in use; without it, it reported overflows that
   weren't. Nothing changes in a build without it.
+- `game_program.c`: built with AddressSanitizer, a save state copies the game task's stack byte by byte unwatched
+  (the sanitizer's guards between its frames are copied as they are); memcpy as before otherwise.
 
 ## 2026-12-02
 

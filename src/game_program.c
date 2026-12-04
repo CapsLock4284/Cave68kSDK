@@ -35,6 +35,29 @@
 #define NOINLINE __attribute__((noinline))
 #endif
 
+/* The game task's stack copied out or back (a save state). Built with AddressSanitizer (the test tools': a game's
+   tests/soak.sh), byte by byte and not looked at: the stack holds its guards between the frames' locals, which a
+   save state copies as they are; otherwise memcpy */
+#if defined(__SANITIZE_ADDRESS__)
+#define STACK_COPY_UNWATCHED 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define STACK_COPY_UNWATCHED 1
+#endif
+#endif
+#ifdef STACK_COPY_UNWATCHED
+__attribute__((no_sanitize_address)) static void stack_copy(void *to, const void *from, size_t size)
+{
+	volatile unsigned char *const out = to;
+	const volatile unsigned char *const in = from;
+
+	for (size_t at = 0; at < size; at++)
+		out[at] = in[at];
+}
+#else
+#define stack_copy memcpy
+#endif
+
 #define SR_MASK      0xA700u    /* the system byte: trace, supervisor, the interrupt mask */
 #define FRAME_CYCLES ((uint64_t)CAVE_CPU_CLOCK * CAVE_FRAME_USEC / 1000000u)    /* 278,016: a frame of the 68000 */
 #define RESET_CYCLES 34u           /* the 68000's reset (its stack pointer and first PC read) before its first
@@ -564,7 +587,7 @@ static NOINLINE void restore_state(void)
 	const program_state *const state = state_pending;
 
 	state_pending = NULL;
-	memcpy((void *)state->bottom, state->stack, state->stack_size);
+	stack_copy((void *)state->bottom, state->stack, state->stack_size);
 	memcpy(frame_registers, state->registers, sizeof(jmp_buf));
 	if (pending_freed)
 	{
@@ -689,7 +712,7 @@ program_state *program_state_save(void)
 	state->bottom = stack_bottom;
 	state->top = stack_top;
 	state->stack_size = size;
-	memcpy(state->stack, (const void *)stack_bottom, size);
+	stack_copy(state->stack, (const void *)stack_bottom, size);
 	return state;
 }
 
