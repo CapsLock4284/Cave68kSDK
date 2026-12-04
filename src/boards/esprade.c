@@ -132,9 +132,13 @@ static const cave_sound_desc esprade_sound = {
 	NULL, 0,
 };
 
-/* The VBLANK's interrupt 2,000 us before the frame's end (MAME's init_esprade: m_time_vblank_irq = 2000). The
-   credits for free play: not found yet (NULL: free play does nothing) */
+/* The credits: the word at $101226 (a coin adds to it; a game's start takes one, two when bit 0 of
+   $101299 is set: the low byte of $101298, the test mode's coin setting copied from $1012A0, as DoDonPachi's
+   DISCOUNT CONTINUE); found over the test player's coins and starts and in the program (src/game_00.c, game_01.c) */
+static const cave_credits_desc esprade_credits = { 0x101226u, 0x101299u, 0 };
+
+/* The VBLANK's interrupt 2,000 us before the frame's end (MAME's init_esprade: m_time_vblank_irq = 2000) */
 const cave_board_desc cave_board_esprade = {
 	"esprade", esprade_map, COUNT(esprade_map), &esprade_roms, &esprade_video, &esprade_sound,
-	NULL, 2000u
+	&esprade_credits, 2000u
 };

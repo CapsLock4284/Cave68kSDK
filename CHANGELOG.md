@@ -3,6 +3,12 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-04
+
+### Added
+- `boards/esprade.c`: ESP Ra.De.'s credits (the word at $101226, two a game when bit 0 of $101299 is set), so
+  `free_play.c` works for it: Start with no credit drops a coin in, then presses Start.
+
 ## 2026-12-03
 
 ### Fixed
