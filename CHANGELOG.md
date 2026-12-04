@@ -7,7 +7,9 @@ of it as its `runtime/` submodule.
 
 ### Added
 - `boards/esprade.c`: ESP Ra.De.'s credits (the word at $101226, two a game when bit 0 of $101299 is set), so
-  `free_play.c` works for it: Start with no credit drops a coin in, then presses Start.
+  `free_play.c` works for it: Start with no credit drops a coin in, then presses Start.
+- `boards/esprade.c`: ESP Ra.De.'s sounds in their groups (the music #0-#11, the voices #56-#85 of the program's
+  table of 86 at $65FDC, the rest effects), for the music, effects and voices volumes.
 
 ## 2026-12-03
 

@@ -123,18 +123,68 @@ static const cave_video_desc esprade_video = {
 	8u,                         /* the sprites 8 bits a pixel */
 };
 
+/* The sounds' groups: the program's table of the YMZ280B's 86 sounds at $65FDC (20 bytes each: the start, the loop's
+   start and end, the stop, the frequency and level), #0-#11 the music (the first 3.3 MB of the samples: the stages',
+   the bosses', the player select's, the jingles), #56-#85 the voices (the speech: told apart by ear by the owner,
+   04-12-2026, over the 76 the game played in a test run), the rest effects */
+static const cave_sound_sample esprade_groups[] = {
+	{ 0, 0x000000u, 1 },    /* #0, looped */
+	{ 0, 0x06E823u, 1 },    /* #1, looped */
+	{ 0, 0x10075Bu, 1 },    /* #2, looped */
+	{ 0, 0x1684F0u, 1 },    /* #3, looped */
+	{ 0, 0x184C22u, 1 },    /* #4, looped */
+	{ 0, 0x1C0361u, 1 },    /* #5, looped */
+	{ 0, 0x1DE361u, 1 },    /* #6, looped */
+	{ 0, 0x25281Du, 1 },    /* #7, looped */
+	{ 0, 0x2AB278u, 1 },    /* #8, looped */
+	{ 0, 0x2D601Du, 1 },    /* #9 */
+	{ 0, 0x2E2B5Cu, 1 },    /* #10, looped */
+	{ 0, 0x2E604Bu, 1 },    /* #11, looped */
+	{ 0, 0x3905DEu, 2 },    /* #56 */
+	{ 0, 0x392AF4u, 2 },    /* #57 */
+	{ 0, 0x396323u, 2 },    /* #58 */
+	{ 0, 0x39A211u, 2 },    /* #59 */
+	{ 0, 0x39D151u, 2 },    /* #60 */
+	{ 0, 0x39F6BDu, 2 },    /* #61 */
+	{ 0, 0x3A1B12u, 2 },    /* #62 */
+	{ 0, 0x3A5757u, 2 },    /* #63 */
+	{ 0, 0x3A8FAFu, 2 },    /* #64 */
+	{ 0, 0x3AD646u, 2 },    /* #65 */
+	{ 0, 0x3B19B6u, 2 },    /* #66 */
+	{ 0, 0x3B3AF3u, 2 },    /* #67 */
+	{ 0, 0x3B8254u, 2 },    /* #68 */
+	{ 0, 0x3BCFE7u, 2 },    /* #69 */
+	{ 0, 0x3BFF90u, 2 },    /* #70 */
+	{ 0, 0x3C4C70u, 2 },    /* #71 */
+	{ 0, 0x3C712Cu, 2 },    /* #72 */
+	{ 0, 0x3CB302u, 2 },    /* #73 */
+	{ 0, 0x3D24A9u, 2 },    /* #74 */
+	{ 0, 0x3D48F1u, 2 },    /* #75 */
+	{ 0, 0x3D9D17u, 2 },    /* #76 */
+	{ 0, 0x3E3ADEu, 2 },    /* #77 */
+	{ 0, 0x3E730Au, 2 },    /* #78 */
+	{ 0, 0x3EB300u, 2 },    /* #79 */
+	{ 0, 0x3ECD20u, 2 },    /* #80 */
+	{ 0, 0x3EFE1Eu, 2 },    /* #81 */
+	{ 0, 0x3F2248u, 2 },    /* #82 */
+	{ 0, 0x3F4F48u, 2 },    /* #83 */
+	{ 0, 0x3F939Au, 2 },    /* #84 */
+	{ 0, 0x3FB05Bu, 2 },    /* #85 */
+};
+
 static const cave_sound_desc esprade_sound = {
 	CAVE_SOUND_YMZ280B,
 	{ 16934400u, 0 }, 384u,     /* (the YMZ280B: 16.9344 MHz) */
 	{ 1.0, 0.0 },
 	0, 0,
-	{ 0u, 0u },                 /* all effects until the music and voices are told apart */
-	NULL, 0,
+	{ 0u, 0u },                 /* effects, but for those listed */
+	esprade_groups, COUNT(esprade_groups),
 };
 
-/* The credits: the word at $101226 (a coin adds to it; a game's start takes one, two when bit 0 of
-   $101299 is set: the low byte of $101298, the test mode's coin setting copied from $1012A0, as DoDonPachi's
-   DISCOUNT CONTINUE); found over the test player's coins and starts and in the program (src/game_00.c, game_01.c) */
+/* The credits: the word at $101226 (a coin adds to it; a game's start takes one, two when bit 0 of $101299 is set:
+   the test mode's DISCOUNT CONTINUE, the low byte of the EEPROM's word 4, which the game reads with words 5-9 into
+   $1012A0 at its reset and copies to $101298, as DoDonPachi's); found over the test player's coins and starts and in
+   the program (src/game_00.c, game_01.c) */
 static const cave_credits_desc esprade_credits = { 0x101226u, 0x101299u, 0 };
 
 /* The VBLANK's interrupt 2,000 us before the frame's end (MAME's init_esprade: m_time_vblank_irq = 2000) */
