@@ -1,8 +1,9 @@
 /**
  *    Name:        hq_music.c
  *    Description: the home versions' music in place of the arcade's (hq_music.h)
- *    Version:     0.2.0
+ *    Version:     0.2.1
  *    Created:     02-12-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -47,7 +48,9 @@ static voice now, fading;
 /* the loader: one track at a time on its own thread */
 static SDL_Thread *loader;
 static int loading;             /* the track being read (0: none); guarded by 'lock' */
-static int wanted;              /* the next to read once it's done */
+static int wanted;              /* the next to read once it's done: a song's, waited for */
+static int ahead;               /* and after it, one read before it is wanted (hq_music_prefetch) */
+static bool failed[100];        /* the tracks that could not be read (the arcade's music heard for them); 'lock' */
 static SDL_atomic_t loaded;     /* set when a track has been read: the main thread looks */
 
 static kept_track *find_kept(int track)
@@ -87,8 +90,18 @@ static int SDLCALL load_thread(void *data)
 			else
 				free(pcm);
 		}
-		track = wanted != track ? wanted : 0;
-		wanted = 0;
+		else if (track > 0 && track < 100)
+			failed[track] = true;
+		/* (the next: a song's waited for first, then one read ahead; none already kept) */
+		{
+			const bool song_next = wanted && wanted != track && !find_kept(wanted);
+			const int next = song_next ? wanted : ahead && ahead != track && !find_kept(ahead) ? ahead : 0;
+
+			wanted = 0;
+			if (!song_next)
+				ahead = 0;    /* (read now, or not to be: kept already, or the one just read) */
+			track = next;
+		}
 		loading = track;
 		SDL_UnlockMutex(lock);
 		SDL_AtomicSet(&loaded, 1);
@@ -96,13 +109,19 @@ static int SDLCALL load_thread(void *data)
 	return 0;
 }
 
-static void request(int track)
+/* 'track' read (its song waits: before one read ahead), unless it is kept or being read */
+static void request(int track, bool waited)
 {
 	SDL_LockMutex(lock);
-	if (!find_kept(track))
+	if (!find_kept(track) && loading != track)
 	{
 		if (loading)
-			wanted = track;
+		{
+			if (waited)
+				wanted = track;
+			else
+				ahead = track;
+		}
 		else
 		{
 			loading = track;
@@ -166,7 +185,7 @@ void hq_music_close(void)
 	if (loader)
 	{
 		SDL_LockMutex(lock);
-		wanted = 0;
+		wanted = ahead = 0;
 		SDL_UnlockMutex(lock);
 		SDL_WaitThread(loader, NULL);
 		loader = NULL;
@@ -179,6 +198,7 @@ void hq_music_close(void)
 		free(kept[index].pcm);
 		memset(&kept[index], 0, sizeof(kept[index]));
 	}
+	memset(failed, 0, sizeof(failed));
 	cd_audio_close(disc);
 	disc = NULL;
 }
@@ -207,7 +227,7 @@ void hq_music_play(const hq_song *song)
 	if (!song)
 		return;
 	now.song = song;
-	request(song->track);
+	request(song->track, true);
 	take_up(&now);
 }
 
@@ -223,7 +243,14 @@ bool hq_music_covers(void)
 
 bool hq_music_reading(void)
 {
-	return now.song && !hq_music_covers();
+	bool unreadable;
+
+	if (!now.song || hq_music_covers())
+		return false;
+	SDL_LockMutex(lock);
+	unreadable = now.song->track > 0 && now.song->track < 100 && failed[now.song->track];
+	SDL_UnlockMutex(lock);
+	return !unreadable;
 }
 
 bool hq_music_ended(void)
@@ -237,7 +264,7 @@ bool hq_music_ended(void)
 void hq_music_prefetch(int track)
 {
 	if (disc && track > 0 && cd_audio_track_length(disc, track))
-		request(track);
+		request(track, false);
 }
 
 /* the track's sample at 'position' (between two: in a straight line), left and right */

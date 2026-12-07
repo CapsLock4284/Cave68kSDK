@@ -10,9 +10,10 @@
  *    Cave68kSDK's port kit. Each game's port says which of its songs is which track (its own table, for each disc it
  *    knows: told apart by the tracks' lengths), and when the game starts one (it watches its sound chips): the
  *    game itself is untouched, its music chip still gets every command and is only not heard while a track plays
- *    for it (hq_music_covers). A track is read whole on a thread of its own as its song first starts (a few tenths
- *    of a second: the arcade's music heard meanwhile, the track then joined where the song has got to); the last
- *    few are kept. Everything else is called from the port's main thread, as its sound is made
+ *    for it (hq_music_covers). A track is read whole on a thread of its own as its song first starts (up to a
+ *    few seconds from a .zip on a slow computer: the port keeps the arcade's music quiet meanwhile, hq_music_reading,
+ *    and the track is joined where the song has got to; DonPachi Recomp issue #8), or before, hq_music_prefetch; the
+ *    last few are kept. Everything else is called from the port's main thread, as its sound is made
  */
 #ifndef HQ_MUSIC_H
 #define HQ_MUSIC_H
@@ -41,7 +42,8 @@ void hq_music_play(const hq_song *song);
 /* A song is playing from its track: the arcade's music not to be heard (cave_sound_set_level) */
 bool hq_music_covers(void);
 
-/* A song has been started whose track is still being read (the test tools wait for it) */
+/* A song has been started whose track is still being read: the arcade's music kept quiet meanwhile (and the test
+   tools wait for it). False once its track couldn't be read: the arcade's heard for it */
 bool hq_music_reading(void);
 
 /* The song playing doesn't loop and has got to its track's end (a game's next track can follow it) */
