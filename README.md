@@ -51,6 +51,7 @@ Until a game chooses, the board is DonPachi's.
 | `src/boards/donpachi.c` | DonPachi's description (US and Japanese sets) |
 | `src/boards/ddonpach.c` | DoDonPachi's description (World and Japanese sets): bus, ROM set, picture and sound |
 | `src/boards/esprade.c` | ESP Ra.De.'s description (World and both Japanese sets): three 8-bit layers, the 013's zooming 8-bit sprites |
+| `src/boards/guwange.c` | Guwange's description (Master and Special sets): ESP Ra.De.'s board at other places, the EEPROM's own lines (`cave_io_desc`) |
 | `port/` | the port kit: the SDL2 parts every game's port shares (below) |
 
 ## The port kit (`port/`)

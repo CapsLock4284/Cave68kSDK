@@ -219,7 +219,7 @@ const uint8_t *data_at(uint32_t address)
 	address &= 0xFFFFFFu;
 	if (address < rom_set_region_size(CAVE_ROM_PROGRAM))
 		return &rom_set.program[address];
-	if (address >= CAVE_WORK_RAM && address < CAVE_WORK_RAM + CAVE_WORK_RAM_SIZE)
+	if (address >= cave_work_ram_base && address < cave_work_ram_base + CAVE_WORK_RAM_SIZE)
 		return cave_work_ram_byte(address);
 	stopped("the program read data where it has none, at", address);
 }
@@ -235,7 +235,7 @@ const void *data_record(uint32_t address, uint32_t size)
 	uint8_t *copy;
 
 	address &= 0xFFFFFFu;
-	if (address >= CAVE_WORK_RAM && address + size <= CAVE_WORK_RAM + CAVE_WORK_RAM_SIZE)
+	if (address >= cave_work_ram_base && address + size <= cave_work_ram_base + CAVE_WORK_RAM_SIZE)
 		return cave_work_ram_at(address, size);
 	if (size > RECORD_MAX || address + size > rom_set_region_size(CAVE_ROM_PROGRAM))
 		stopped("the program read a record it cannot have at", address);

@@ -26,6 +26,10 @@ extern const cave_board_desc cave_board_ddonpach;
    whole 8-bit layers, the 013's zooming sprites (8 bits a pixel) and a YMZ280B */
 extern const cave_board_desc cave_board_esprade;
 
+/* Guwange (Cave, ATC05; MAME's guwange and guwanges): src/boards/guwange.c. ESP Ra.De.'s board at other places (work
+   RAM at 200000, the YMZ280B at 800000, the inputs and the EEPROM at D00010-D00013: cave_io_desc) */
+extern const cave_board_desc cave_board_guwange;
+
 #ifdef __cplusplus
 }
 #endif

@@ -3,6 +3,22 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-09
+
+### Added
+- **Guwange's board** (`src/boards/guwange.c`, `cave_board_guwange`): ESP Ra.De.'s board at other places (work RAM
+  at 200000, the video registers at 300000, the YMZ280B at 800000, the inputs at D00010 and D00012); its two
+  versions' ROM sets (the Master and the Special), the sprite ROMs 32 MB. Its translated program boots and plays to
+  stage 1 (Guwange Recomp's tests/boot.c); not checked against MAME yet.
+- `cave_io_desc` (`cave/board.h`, the description's `io`): the EEPROM's line bits and its data out's bit, where a
+  board has them elsewhere than DonPachi's (Guwange: bits 7, 5 and 6; the data out IN1's bit 7). NULL: as before.
+- `cave_work_ram_base` (`cave/machine.h`): where the description puts the work RAM (`data_at` and `data_record` take
+  it, not DonPachi's 100000).
+
+### Changed
+- The bus: a read skips the EEPROM's lines and a write skips the inputs, so one address can be both (Guwange's
+  D00010: IN0 read, the EEPROM's lines written). The other boards have none such: the same as before for them.
+
 ## 2026-12-04
 
 ### Fixed

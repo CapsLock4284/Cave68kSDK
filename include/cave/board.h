@@ -38,9 +38,11 @@ typedef enum
 	CAVE_REGION_NMK112,         /* the NMK112's bank registers: written, the word's low byte */
 	CAVE_REGION_YMZ280B,        /* the YMZ280B: word 0 its register number, word 1 the register's data (written) or its
 	                               status (read), the word's low byte */
-	CAVE_REGION_INPUTS,         /* the inputs ('unit' 0 or 1: IN0, IN1); IN1 has the EEPROM's data out (bit 11) */
+	CAVE_REGION_INPUTS,         /* the inputs ('unit' 0 or 1: IN0, IN1); IN1 has the EEPROM's data out (bit 11, or
+	                               the description's io) */
 	CAVE_REGION_EEPROM          /* the EEPROM's lines: written (a byte write's byte; bit 3 data in, 1 select,
-	                               2 clock) */
+	                               2 clock, or the description's io). A region of inputs may be at the same address:
+	                               the inputs are read there, the EEPROM's lines written */
 } cave_region_kind;
 
 typedef struct
@@ -188,6 +190,16 @@ typedef struct
 	uint8_t two_credits_bit;
 } cave_credits_desc;
 
+/* ---- the EEPROM's lines and its data out, where a board has them elsewhere than DonPachi's (cave/machine.c) ---- */
+
+typedef struct
+{
+	uint8_t eeprom_di;          /* the bits of the byte written to CAVE_REGION_EEPROM: the data in, */
+	uint8_t eeprom_cs;          /* the select (MAME's cs_write: the reset line), */
+	uint8_t eeprom_clk;         /* and the clock */
+	uint16_t eeprom_do;         /* IN1's bit the EEPROM's data out is read in (active high) */
+} cave_io_desc;
+
 typedef struct
 {
 	const char *name;           /* MAME's machine name ("donpachi") */
@@ -200,6 +212,7 @@ typedef struct
 	uint16_t vblank_lead_usec;  /* how long before the frame's end the VBLANK's interrupt comes, in microseconds: MAME's
 	                               m_time_vblank_irq (cave.cpp's interrupt sets the interrupt's timer to 17376 - it
 	                               after the screen's VBLANK). 0: at the frame's end */
+	const cave_io_desc *io;     /* the EEPROM's lines and data out (NULL: DonPachi's, bits 3, 1, 2 and IN1's bit 11) */
 } cave_board_desc;
 
 /* The board being run: its description (DonPachi's until a game chooses its own). Set it before cave_reset */

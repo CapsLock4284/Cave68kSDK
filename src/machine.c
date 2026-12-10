@@ -122,7 +122,9 @@ static void eeprom_select_falling(cave_eeprom *e)
 static void eeprom_write_lines(uint8_t data)
 {
 	cave_eeprom *const e = &cave_board.eeprom;
-	const bool di = (data & 0x08u) != 0, cs = (data & 0x02u) != 0, clk = (data & 0x04u) != 0;
+	const cave_io_desc *const io = cave_board_description->io;
+	const bool di = (data & (io ? io->eeprom_di : 0x08u)) != 0, cs = (data & (io ? io->eeprom_cs : 0x02u)) != 0,
+		clk = (data & (io ? io->eeprom_clk : 0x04u)) != 0;
 
 	e->di = di;
 	if (cs && !e->cs)
@@ -199,6 +201,7 @@ static void combine(uint16_t *word, uint16_t data, uint16_t mem_mask)
 /* ---- the board's description (cave/board.h) ---- */
 
 const cave_board_desc *cave_board_description = &cave_board_donpachi;
+uint32_t cave_work_ram_base = CAVE_WORK_RAM;
 
 /* the regions in each 64 KB page of the bus, in the description's order: the bus looks only through its address's
    page (a few regions at most), as fast as the fixed map it replaces */
@@ -250,6 +253,7 @@ static void make_pages(void)
 		{
 			work_start = r->start;
 			work_end = r->end;
+			cave_work_ram_base = r->start;
 		}
 	}
 	for (int page = 0; page < PAGES; page++)
@@ -268,7 +272,9 @@ void cave_board_describe(const cave_board_desc *description)
 	make_pages();
 }
 
-/* the region of the bus that holds 'address' (reads skip CAVE_REGION_IGNORED's), or NULL */
+/* the region of the bus that holds 'address' (reads skip CAVE_REGION_IGNORED's and the EEPROM's lines, which are
+   written only; writes skip the inputs, read only: Guwange reads IN0 at D00010 and writes the EEPROM's lines at
+   D00011, one address for both), or NULL */
 static const cave_region *region_at(uint32_t address, int writing)
 {
 	const uint32_t page = address >> 16 & (PAGES - 1u);
@@ -277,8 +283,11 @@ static const cave_region *region_at(uint32_t address, int writing)
 	{
 		const cave_region *const r = pages[page][i];
 
-		if (address >= r->start && address < r->end && (writing || r->kind != CAVE_REGION_IGNORED))
-			return r;
+		if (address < r->start || address >= r->end)
+			continue;
+		if (writing ? r->kind == CAVE_REGION_INPUTS : r->kind == CAVE_REGION_IGNORED || r->kind == CAVE_REGION_EEPROM)
+			continue;
+		return r;
 	}
 	return NULL;
 }
@@ -363,8 +372,11 @@ uint16_t cave_read16(uint32_t address, uint16_t mem_mask)
 	case CAVE_REGION_YMZ280B:
 		return cave_sound_ymz_read((int)(word_in(r, address) & 1u));    /* (the chip's byte: the low one) */
 	case CAVE_REGION_INPUTS:
-		return r->unit == 0 ? cave_board.in0
-			: (uint16_t)((cave_board.in1 & ~CAVE_EEPROM_DO) | (cave_board.eeprom.out ? CAVE_EEPROM_DO : 0u));
+	{
+		const uint16_t out = cave_board_description->io ? cave_board_description->io->eeprom_do : CAVE_EEPROM_DO;
+
+		return r->unit == 0 ? cave_board.in0 : (uint16_t)((cave_board.in1 & ~out) | (cave_board.eeprom.out ? out : 0u));
+	}
 	default:
 		return unmapped_read(address);    /* (written only: the NMK112, the EEPROM's lines) */
 	}

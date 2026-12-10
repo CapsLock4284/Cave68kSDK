@@ -93,6 +93,11 @@ typedef struct
 
 extern cave_machine cave_board;
 
+/* Where the work RAM is on the bus: the description's CAVE_REGION_WORK_RAM (CAVE_WORK_RAM, DonPachi's 100000, until a
+   board is described; Guwange's 200000). Its 64 KB as CAVE_WORK_RAM's: cave_work_ram_at takes any 64 KB-aligned
+   place, the address's low 16 bits */
+extern uint32_t cave_work_ram_base;
+
 /* The host's place of the 'size' bytes of work RAM from 'address' (a big-endian value there is a little-endian
    one at this place) */
 static inline void *cave_work_ram_at(uint32_t address, uint32_t size)
