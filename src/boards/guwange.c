@@ -154,8 +154,12 @@ static uint16_t guwange_ports(int unit, uint16_t in0, uint16_t in1)
 static const cave_io_desc guwange_io = { 0x80u, 0x20u, 0x40u, 0x0080u, guwange_ports };
 
 /* The VBLANK's interrupt 2,000 us before the frame's end (MAME's init_guwange: m_time_vblank_irq = 2000). The
-   credits for free play: not found yet (NULL: free play does nothing) */
+   credits for free play: the word at $201010 (a coin adds one, the start (004F9A) takes one, or two when bit 0 of the
+   settings' byte at $201447 is set: the EEPROM's, copied there as the board starts). The Master version's; the
+   Special version's program is not translated yet */
+static const cave_credits_desc guwange_credits = { 0x201010u, 0x201447u, 0 };
+
 const cave_board_desc cave_board_guwange = {
 	"guwange", guwange_map, COUNT(guwange_map), &guwange_roms, &guwange_video, &guwange_sound,
-	NULL, 2000u, &guwange_io
+	&guwange_credits, 2000u, &guwange_io
 };

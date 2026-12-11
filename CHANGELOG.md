@@ -13,6 +13,8 @@ of it as its `runtime/` submodule.
   board from here too, so the two had agreed on the wrong thing: they agree again with it fixed (6,000 frames).
 
 ### Added
+- `boards/guwange.c`: Guwange's credits (the word at $201010, two a game when bit 0 of $201447 is set), so
+  `free_play.c` works for it.
 - `video.c`: the layers' and the sprites' flips (tmap038's and sprite013's, MAME's offsets with them), for Guwange's
   flip-screen setting. DonPachi, DoDonPachi and ESP Ra.De. never set them: their pictures are the same as before.
 - `cave_io_desc.ports` (`cave/board.h`): the board's input ports made from the players' inputs, where they are wired
