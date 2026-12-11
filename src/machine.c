@@ -373,9 +373,12 @@ uint16_t cave_read16(uint32_t address, uint16_t mem_mask)
 		return cave_sound_ymz_read((int)(word_in(r, address) & 1u));    /* (the chip's byte: the low one) */
 	case CAVE_REGION_INPUTS:
 	{
-		const uint16_t out = cave_board_description->io ? cave_board_description->io->eeprom_do : CAVE_EEPROM_DO;
+		const cave_io_desc *const io = cave_board_description->io;
+		const uint16_t out = io ? io->eeprom_do : CAVE_EEPROM_DO;
+		const uint16_t port = io && io->ports ? io->ports(r->unit, cave_board.in0, cave_board.in1)
+			: r->unit == 0 ? cave_board.in0 : cave_board.in1;
 
-		return r->unit == 0 ? cave_board.in0 : (uint16_t)((cave_board.in1 & ~out) | (cave_board.eeprom.out ? out : 0u));
+		return r->unit == 0 ? port : (uint16_t)((port & ~out) | (cave_board.eeprom.out ? out : 0u));
 	}
 	default:
 		return unmapped_read(address);    /* (written only: the NMK112, the EEPROM's lines) */
@@ -447,8 +450,11 @@ void cave_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 		break;
 	case CAVE_REGION_EEPROM:
 	{
-		/* (a byte write: its byte; at an even address the word's high half) */
-		const uint8_t lines = (mem_mask & 0xFF00u) ? (uint8_t)(data >> 8) : (uint8_t)data;
+		/* (a byte write: its byte; a word write: at an even address the high half. 'unit' 1: the lines are the odd
+		   address's byte, a word's low half, and a write to the even byte alone leaves them) */
+		if (r->unit && !(mem_mask & 0x00FFu))
+			break;
+		const uint8_t lines = r->unit || !(mem_mask & 0xFF00u) ? (uint8_t)data : (uint8_t)(data >> 8);
 
 		cave_board.eeprom_lines = lines;
 		eeprom_write_lines(lines);

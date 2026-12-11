@@ -26,6 +26,7 @@
  *    Not checked yet against the pictures and the sound: all of it (the program does not run yet).
  */
 #include "cave/boards.h"
+#include "cave/machine.h"
 
 #include <stddef.h>
 
@@ -43,7 +44,7 @@ static const cave_region guwange_map[] = {
 	{ 0xB00000u, 0xB00006u, CAVE_REGION_LAYER_REGS, 2, 0, 0 },
 	{ 0xC00000u, 0xC10000u, CAVE_REGION_PALETTE, 0, 0, 0 },
 	{ 0xD00010u, 0xD00012u, CAVE_REGION_INPUTS, 0, 0, 0 },
-	{ 0xD00010u, 0xD00012u, CAVE_REGION_EEPROM, 0, 0, 0 },
+	{ 0xD00010u, 0xD00012u, CAVE_REGION_EEPROM, 1, 0, 0 },    /* (the lines D00011's: the low byte) */
 	{ 0xD00012u, 0xD00014u, CAVE_REGION_INPUTS, 1, 0, 0 },
 };
 
@@ -128,7 +129,29 @@ static const cave_sound_desc guwange_sound = {
 
 /* guwange_eeprom_w: bit 7 the data in, 5 the select, 6 the clock; the data out IN1's bit 7 (INPUT_PORTS_START(
    guwange): PORT_BIT( 0x0080, IP_ACTIVE_HIGH, IPT_CUSTOM ) ... do_read) */
-static const cave_io_desc guwange_io = { 0x80u, 0x20u, 0x40u, 0x0080u };
+/* The players' inputs (cave/machine.h's bits, a word a player, active low) as Guwange's ports have them (MAME's
+   INPUT_PORTS_START( guwange ), active low): IN0 a byte a player, Start 0x01, up 0x02, down 0x04, left 0x08, right
+   0x10, buttons 0x20, 0x40, 0x80, player 2's the high byte; IN1 coin 1 0x01, coin 2 0x02, the test switch 0x04
+   (player 1's CAVE_SERVICE), the service coin 0x08 (player 2's), the other bits high (the EEPROM's, bit 7, put in
+   after) */
+static unsigned guwange_player(uint16_t in)
+{
+	const unsigned held = (uint16_t)~in;
+
+	return (held & CAVE_START ? 0x01u : 0u) | (held & CAVE_UP ? 0x02u : 0u) | (held & CAVE_DOWN ? 0x04u : 0u)
+		| (held & CAVE_LEFT ? 0x08u : 0u) | (held & CAVE_RIGHT ? 0x10u : 0u) | (held & CAVE_BUTTON1 ? 0x20u : 0u)
+		| (held & CAVE_BUTTON2 ? 0x40u : 0u) | (held & CAVE_BUTTON3 ? 0x80u : 0u);
+}
+
+static uint16_t guwange_ports(int unit, uint16_t in0, uint16_t in1)
+{
+	if (unit == 0)
+		return (uint16_t)~(guwange_player(in0) | guwange_player(in1) << 8);
+	return (uint16_t)~(((uint16_t)~in0 & CAVE_COIN ? 0x01u : 0u) | ((uint16_t)~in1 & CAVE_COIN ? 0x02u : 0u)
+		| ((uint16_t)~in0 & CAVE_SERVICE ? 0x04u : 0u) | ((uint16_t)~in1 & CAVE_SERVICE ? 0x08u : 0u));
+}
+
+static const cave_io_desc guwange_io = { 0x80u, 0x20u, 0x40u, 0x0080u, guwange_ports };
 
 /* The VBLANK's interrupt 2,000 us before the frame's end (MAME's init_guwange: m_time_vblank_irq = 2000). The
    credits for free play: not found yet (NULL: free play does nothing) */

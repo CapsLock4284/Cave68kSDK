@@ -3,6 +3,22 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-10
+
+### Fixed
+- Guwange's EEPROM: the program writes its lines as a word to D00010, and they are the low byte (MAME's handler is at
+  D00011); the bus took the high byte, so the EEPROM never answered and the game ran with no settings (its screen
+  upside down, its high scores blank). An EEPROM region's `unit` 1 now means the odd address's byte. The other boards
+  (`unit` 0) are the same as before. Guwange's program on MAME's 68000 (Guwange Recomp's `tools/cref`) takes the
+  board from here too, so the two had agreed on the wrong thing: they agree again with it fixed (6,000 frames).
+
+### Added
+- `video.c`: the layers' and the sprites' flips (tmap038's and sprite013's, MAME's offsets with them), for Guwange's
+  flip-screen setting. DonPachi, DoDonPachi and ESP Ra.De. never set them: their pictures are the same as before.
+- `cave_io_desc.ports` (`cave/board.h`): the board's input ports made from the players' inputs, where they are wired
+  otherwise than DonPachi's (Guwange's: a byte a player in IN0, the coins and the test switch in IN1). NULL: as
+  before.
+
 ## 2026-12-09
 
 ### Added

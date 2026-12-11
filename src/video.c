@@ -8,8 +8,9 @@
  *    After MAME (BSD-3-Clause, Luca Elia and others): cave_v.cpp's screen_update and tilemap_draw, sprite013.cpp's
  *    sprites (DonPachi's and DoDonPachi's: the "alt" format, no zoom; ESP Ra.De.'s: the zooming format, 8 bits a
  *    pixel), tmap038.cpp's tiles, and the layers' row-scroll
- *    and row-select (from each layer's line RAM; the 8x8-only layer has none). Not yet: flipped layers and sprites
- *    (the games set neither: their screen-flip setting is the cabinet's).
+ *    and row-select (from each layer's line RAM; the 8x8-only layer has none), and the flips: a layer's (tmap038:
+ *    bit 15 of its first two registers clear) and the sprites' (sprite013: bit 15 of video registers 0 and 1 set), as
+ *    Guwange's own flip-screen setting sets them (DonPachi, DoDonPachi and ESP Ra.De. set neither).
  *    17-11-2026: the layers in one pass (a line of each fetched a tile at a time, each pixel the layer MAME's order
  *    draws last), the sprites clipped to the screen once: the same pictures (every frame of 14,000 of DoDonPachi's and
  *    DonPachi's), 3.7 times faster (4.1 ms a frame to 1.1).
@@ -65,8 +66,9 @@ typedef struct
 	uint8_t pen[VIDEO_WIDTH], palette[VIDEO_WIDTH], tile_priority[VIDEO_WIDTH];
 } layer_line;
 
-/* Layer 'layer''s line: its 512 x 512 map's pixels from (line_x, map_y) on, a tile (8 pixels) fetched at a time */
-static void fetch_line(int layer, int line_x, unsigned map_y, layer_line *out)
+/* Layer 'layer''s line: its 512 x 512 map's pixels from (line_x, map_y) on, a tile (8 pixels) fetched at a time;
+   'flipx': the line from (line_x, map_y) leftward, the screen's x 0 the map's line_x (tmap038's flipped layer) */
+static void fetch_line(int layer, int line_x, unsigned map_y, int flipx, layer_line *out)
 {
 	const uint16_t *const ram = cave_board.layer_ram[layer];
 	const uint8_t *const gfx = rom_set.layer[layer];
@@ -78,8 +80,8 @@ static void fetch_line(int layer, int line_x, unsigned map_y, layer_line *out)
 
 	while (x < VIDEO_WIDTH)
 	{
-		const unsigned mx = (unsigned)(x + line_x) & 511u;
-		const int run = 8 - (int)(mx & 7u);    /* (the pixels left in this 8 x 8 tile) */
+		const unsigned mx = (unsigned)(flipx ? line_x - x : x + line_x) & 511u;
+		const int run = flipx ? (int)(mx & 7u) + 1 : 8 - (int)(mx & 7u);    /* (the pixels left in this 8 x 8 tile) */
 		uint32_t tile, code;
 		uint8_t palette, tile_priority;
 
@@ -104,7 +106,7 @@ static void fetch_line(int layer, int line_x, unsigned map_y, layer_line *out)
 		code %= tiles;
 		for (int k = 0; k < run && x < VIDEO_WIDTH; k++, x++)
 		{
-			const unsigned px = (mx & 7u) + (unsigned)k;
+			const unsigned px = flipx ? (mx & 7u) - (unsigned)k : (mx & 7u) + (unsigned)k;
 			unsigned pen;
 
 			if (eight)
@@ -154,7 +156,7 @@ static uint32_t dimmed(uint32_t rgb, int layer)
 static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 {
 	static layer_line lines[4];
-	int on[4], layer_priority[4], sx[4], sy[4], row_effects[4];
+	int on[4], layer_priority[4], sx[4], sy[4], row_effects[4], flipx[4], flipy[4];
 	const int layers = VIDEO->layers;
 
 	for (int layer = 0; layer < layers; layer++)
@@ -166,8 +168,14 @@ static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 		on[layer] = !(regs[2] & 0x10u);
 		layer_priority[layer] = regs[2] & 3u;
 		row_effects[layer] = !(VIDEO->small_only >> layer & 1u);    /* (an 8x8-only layer has no line RAM) */
-		sx[layer] = (int)(regs[0] & 0x1FFu) - (int)cave_board.video_regs[0] - offs_x;
-		sy[layer] = (int)(regs[1] & 0x1FFu) - (int)cave_board.video_regs[1] - VIDEO->layer_offs_y;
+		/* (tmap038's flips: a layer is flipped while its register's bit 15 is clear, as Guwange's are, its scroll then
+		   from the other side: cave_v.cpp's tilemap_draw, offs + 2) */
+		flipx[layer] = !(regs[0] & 0x8000u);
+		flipy[layer] = !(regs[1] & 0x8000u);
+		sx[layer] = (int)(regs[0] & 0x1FFu) - (int)cave_board.video_regs[0]
+			+ (flipx[layer] ? offs_x + 2 : -offs_x);
+		sy[layer] = (int)(regs[1] & 0x1FFu) - (int)cave_board.video_regs[1]
+			+ (flipy[layer] ? VIDEO->layer_offs_y + 2 : -VIDEO->layer_offs_y);
 	}
 	for (int y = 0; y < VIDEO_HEIGHT; y++)
 	{
@@ -176,22 +184,27 @@ static void draw_layers(uint32_t *frame, uint32_t *const *planes)
 			const uint16_t *const regs = cave_board.layer_regs[layer];
 			/* row-scroll (a line's own x scroll, added) and row-select (the map's line a screen line shows), from
 			   the layer's line RAM (tmap038's lineram, 0x1000 bytes into its RAM: two words a line), read at the
-			   line sy - 1 + y (cave_v.cpp's m_row_effect_offs_n) */
-			int line_x = sx[layer], line_y = y + sy[layer];
+			   line sy - 1 + y (cave_v.cpp's m_row_effect_offs_n). Flipped up and down, the screen's line y shows
+			   the layer's line 239 - y, its effects read at sy + 1 + that (m_row_effect_offs_f); flipped left and
+			   right, the screen's x 0 is the map's x line_x + 319, the line read leftward (MAME's tilemap flip:
+			   the whole map mirrored) */
+			const int at = flipy[layer] ? VIDEO_HEIGHT - 1 - y : y;
+			int line_x = sx[layer], line_y = at + sy[layer];
 
 			if (!on[layer])
 				continue;
 			if (row_effects[layer] && (regs[0] & 0x4000u || regs[1] & 0x4000u))
 			{
-				const uint16_t *const line =
-					&cave_board.layer_ram[layer][0x800u + ((unsigned)(sy[layer] - 1 + y) & 0x1FFu) * 2u];
+				const uint16_t *const line = &cave_board.layer_ram[layer][0x800u
+					+ ((unsigned)(sy[layer] + (flipy[layer] ? 1 : -1) + at) & 0x1FFu) * 2u];
 
 				if (regs[0] & 0x4000u)
 					line_x += line[0];
 				if (regs[1] & 0x4000u)
 					line_y = line[1];
 			}
-			fetch_line(layer, line_x, (unsigned)line_y, &lines[layer]);
+			fetch_line(layer, flipx[layer] ? line_x + VIDEO_WIDTH - 1 : line_x, (unsigned)line_y, flipx[layer],
+				&lines[layer]);
 		}
 		if (planes)
 		{
@@ -352,7 +365,7 @@ static int latch_zoomed(const uint16_t *source, uint32_t *clock)
 	const int zoom_x = source[4], zoom_y = source[5];
 	const uint16_t size = source[6];
 	const int width = (size >> 8 & 0x1F) * 16, height = (size & 0x1F) * 16;
-	const int flipx = (attr & 8u) != 0, flipy = (attr & 4u) != 0;
+	int flipx = (attr & 8u) != 0, flipy = (attr & 4u) != 0;
 	int total_width, total_height, total_width_f, total_height_f;
 
 	if (!width || !height)
@@ -386,6 +399,18 @@ static int latch_zoomed(const uint16_t *source, uint32_t *clock)
 	}
 	x = signed10(x);
 	y = signed10(y);
+	/* (the screen flipped, video registers 0 and 1's bit 15: Guwange's; sprite013's glob_flipx and glob_flipy with
+	   cave.cpp's offsets, the screen's width and height) */
+	if (cave_board.video_regs[0] & 0x8000u)
+	{
+		x = VIDEO_WIDTH - x - total_width;
+		flipx = !flipx;
+	}
+	if (cave_board.video_regs[1] & 0x8000u)
+	{
+		y = VIDEO_HEIGHT - y - total_height;
+		flipy = !flipy;
+	}
 	if (x + total_width <= 0 || x >= VIDEO_WIDTH || y + total_height <= 0 || y >= VIDEO_HEIGHT)
 		return 1;
 	{

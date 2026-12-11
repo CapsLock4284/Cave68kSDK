@@ -41,8 +41,10 @@ typedef enum
 	CAVE_REGION_INPUTS,         /* the inputs ('unit' 0 or 1: IN0, IN1); IN1 has the EEPROM's data out (bit 11, or
 	                               the description's io) */
 	CAVE_REGION_EEPROM          /* the EEPROM's lines: written (a byte write's byte; bit 3 data in, 1 select,
-	                               2 clock, or the description's io). A region of inputs may be at the same address:
-	                               the inputs are read there, the EEPROM's lines written */
+	                               2 clock, or the description's io). 'unit' 0: the lines at the even address (a
+	                               word write's high byte), 1: at the odd one (its low byte: Guwange's D00011). A
+	                               region of inputs may be at the same address: the inputs are read there, the
+	                               EEPROM's lines written */
 } cave_region_kind;
 
 typedef struct
@@ -198,6 +200,12 @@ typedef struct
 	uint8_t eeprom_cs;          /* the select (MAME's cs_write: the reset line), */
 	uint8_t eeprom_clk;         /* and the clock */
 	uint16_t eeprom_do;         /* IN1's bit the EEPROM's data out is read in (active high) */
+	/* the board's input ports as the program reads them (unit 0 IN0, 1 IN1, the EEPROM's bit then put in), made from
+	   the players' inputs, cave_board.in0 and in1 (cave/machine.h's bits, active low, one word a player); NULL: the
+	   board's ports are those words, a player a port (DonPachi's, DoDonPachi's, ESP Ra.De.'s). Guwange's IN0 has both
+	   players' sticks and buttons, a byte each, and IN1 the coins and the switches: the ports, the tools and the
+	   replays keep a word a player whatever the board */
+	uint16_t (*ports)(int unit, uint16_t in0, uint16_t in1);
 } cave_io_desc;
 
 typedef struct
