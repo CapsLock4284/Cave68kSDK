@@ -25,6 +25,13 @@
 
 #include <string.h>
 
+/* (on 64-bit ARM, video_compose four pixels at a time with NEON: the same picture, byte for byte. CAVE_DISABLE_NEON
+   leaves it out) */
+#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(CAVE_DISABLE_NEON)
+#include <arm_neon.h>
+#define CAVE_NEON_VIDEO 1
+#endif
+
 /* the game's picture (cave/board.h's cave_video_desc: DonPachi's offsets 0x13 and -0x12, its layers' colours from
    400, 64 palettes of 16, its sprite RAM in banks of 0x4000 bytes) */
 #define VIDEO              (cave_board_description->video)
@@ -521,8 +528,31 @@ int video_draw_planes(uint32_t *planes[VIDEO_PLANES], uint32_t *background)
 void video_compose(const uint32_t *const *planes, int count, uint32_t background, size_t pixels, uint32_t *out)
 {
 	const uint32_t *const sprites = planes[count - 1];
+	size_t at = 0;
 
-	for (size_t at = 0; at < pixels; at++)
+#ifdef CAVE_NEON_VIDEO
+	/* (the loop below, four pixels at once: the same keys, the same unsigned compares. From RetroShopPT's macOS
+	   port, DonPachi Recomp #11) */
+	const uint32x4_t zero = vdupq_n_u32(0), one = vdupq_n_u32(1);
+	const uint32x4_t rgb = vdupq_n_u32(0xFFFFFFu), back = vdupq_n_u32(background);
+
+	for (; at + 4u <= pixels; at += 4u)
+	{
+		uint32x4_t best = zero;
+
+		for (int layer = 0; layer < count - 1; layer++)
+			best = vmaxq_u32(best, vld1q_u32(planes[layer] + at));
+		const uint32x4_t tile_priority = vbslq_u32(vcgtq_u32(best, zero),
+			vaddq_u32(vshrq_n_u32(vsubq_u32(vshrq_n_u32(best, 24), one), 4), one), zero);
+		const uint32x4_t sprite = vld1q_u32(sprites + at);
+		const uint32x4_t wins = vandq_u32(vcgtq_u32(sprite, zero),
+			vcleq_u32(tile_priority, vsubq_u32(vshrq_n_u32(sprite, 24), one)));
+
+		best = vbslq_u32(wins, sprite, best);
+		vst1q_u32(out + at, vbslq_u32(vcgtq_u32(best, zero), vandq_u32(best, rgb), back));
+	}
+#endif
+	for (; at < pixels; at++)
 	{
 		uint32_t best = 0;
 		unsigned tile_priority = 0;    /* (0 none: the background; else the tile's priority + 1) */

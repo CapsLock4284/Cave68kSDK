@@ -3,6 +3,17 @@
 What has changed in Cave68kSDK, newest first, by date. The SDK has no releases of its own: each game takes a commit
 of it as its `runtime/` submodule.
 
+## 2026-12-13
+
+### Added
+- `video.c`: `video_compose` four pixels at a time with NEON on 64-bit ARM (Apple Silicon among them), from
+  RetroShopPT's macOS port of DonPachi Recomp (#11; about 4.8 times faster on an M1 Pro, the same picture byte
+  for byte). `CAVE_DISABLE_NEON` leaves it out. Checked here against the scalar loop with the NEON instructions
+  modelled lane by lane (20,000 random compositions of 1-4 layers, any length: no pixel different), and compiled
+  for aarch64.
+- `port/paths.c`: a macOS app's files go to the user's own folder (`~/Library/Application Support/<game>/`),
+  never inside its `.app`, which is signed (from the same pull request). Outside an app bundle, as before.
+
 ## 2026-12-10
 
 ### Fixed
